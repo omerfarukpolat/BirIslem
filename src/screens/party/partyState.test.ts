@@ -56,6 +56,16 @@ describe('party (same device)', () => {
     expect(p.phase).toBe('final');
   });
 
+  it('deals only words or alternates word and number rounds as selected', () => {
+    const rng = mulberry32(10);
+    for (const mode of ['word', 'mixed'] as const) {
+      let game = createParty({ players, rounds: 3, timeLimit: 60, mode }, rng);
+      game = nextRound(playRound(game), rng);
+      game = nextRound(playRound(game), rng);
+      expect(game.puzzles.map((p) => 'letters' in p)).toEqual([true, mode === 'word', true]);
+    }
+  });
+
   it('ignores out-of-order actions', () => {
     const p = createParty({ players, rounds: 1, timeLimit: 60 });
     expect(finishTurn(p, outcome(1))).toBe(p);

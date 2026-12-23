@@ -6,6 +6,7 @@ import Solo from './screens/Solo';
 import { toastMessage } from './state/toast';
 import './screens/screens.css';
 
+const WordGame = lazy(() => import('./screens/WordGame'));
 const Daily = lazy(() => import('./screens/Daily'));
 const Leaderboard = lazy(() => import('./screens/Leaderboard'));
 const Party = lazy(() => import('./screens/party/Party'));
@@ -41,6 +42,9 @@ export function App() {
       <ErrorBoundary>
         <Router>
           <Route path="/" component={Home} />
+          <Route path="/kelime" component={WordGame} />
+          <Route path="/yarisma" component={WordGame} />
+          <Route path="/gunun-kelimesi" component={WordGame} />
           <Route path="/game" component={Solo} />
           <Route path="/gunun-sorusu" component={Daily} />
           <Route path="/leaderboard" component={Leaderboard} />

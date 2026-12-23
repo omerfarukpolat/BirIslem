@@ -5,19 +5,41 @@ import { OP_SYMBOL } from '../../game/rules';
 import { ZERO_SCORE } from '../../game/scoring';
 import type { Solution } from '../../game/solver';
 import { peekSolution, solvePuzzle } from '../../game/solverClient';
-import type { Puzzle, RoundOutcome } from '../../game/types';
+import type { MatchPuzzle, RoundOutcome } from '../../game/types';
+import { fitsRack, isWord, longestWords, wordPoints } from '../../game/words';
+import { RoundPlayer } from '../round/RoundPlayer';
+import { WordRound } from '../round/WordRound';
 import { Icon } from '../Icon';
 import { StepLines } from '../result/Result';
 import './match.css';
 
+export function MatchRound({
+  puzzle,
+  ...props
+}: {
+  puzzle: MatchPuzzle;
+  timeLimit: number;
+  startAt: number;
+  onFinish: (outcome: RoundOutcome) => void;
+}) {
+  return 'letters' in puzzle ? (
+    <WordRound letters={puzzle.letters} {...props} />
+  ) : (
+    <RoundPlayer puzzle={puzzle} {...props} />
+  );
+}
+
 /** Birden çok bulmacanın çözümleri (undefined = hesaplanıyor) */
-export function useSolutions(puzzles: Puzzle[]): (Solution | null | undefined)[] {
-  const [sols, setSols] = useState<(Solution | null | undefined)[]>(() => puzzles.map((p) => peekSolution(p)));
-  const key = puzzles.map((p) => `${p.numbers.join(',')}:${p.target}`).join('|');
+export function useSolutions(puzzles: MatchPuzzle[]): (Solution | null | undefined)[] {
+  const [sols, setSols] = useState<(Solution | null | undefined)[]>(() =>
+    puzzles.map((p) => ('letters' in p ? null : peekSolution(p))),
+  );
+  const key = puzzles.map((p) => ('letters' in p ? p.letters : `${p.numbers.join(',')}:${p.target}`)).join('|');
   useEffect(() => {
     let alive = true;
-    setSols(puzzles.map((p) => peekSolution(p)));
-    puzzles.forEach((p, i) =>
+    setSols(puzzles.map((p) => ('letters' in p ? null : peekSolution(p))));
+    puzzles.forEach((p, i) => {
+      if ('letters' in p) return;
       solvePuzzle(p).then((s) => {
         if (!alive) return;
         setSols((prev) => {
@@ -25,8 +47,8 @@ export function useSolutions(puzzles: Puzzle[]): (Solution | null | undefined)[]
           next[i] = s;
           return next;
         });
-      }),
-    );
+      });
+    });
     return () => {
       alive = false;
     };
@@ -37,28 +59,37 @@ export function useSolutions(puzzles: Puzzle[]): (Solution | null | undefined)[]
 /** Oyuncu sonuçlarını puanlı tur kayıtlarına çevirir; sonucu olmayan oyuncu 0 alır. */
 export function toEntries(
   playerIds: string[],
-  outcomes: Record<string, Pick<RoundOutcome, 'value' | 'diff' | 'reachedAtMs' | 'steps'> | undefined>,
+  puzzle: MatchPuzzle,
+  outcomes: Record<string, Pick<RoundOutcome, 'word' | 'value' | 'diff' | 'reachedAtMs' | 'steps'> | undefined>,
   bestPossibleDiff: number | null | undefined,
 ): RoundEntry[] {
-  const scores = scoreVersusRound(
-    playerIds.map((playerId) => ({
-      playerId,
-      diff: outcomes[playerId]?.diff ?? null,
-      reachedAtMs: outcomes[playerId]?.reachedAtMs ?? null,
-    })),
-    bestPossibleDiff,
-  );
-  return playerIds.map((playerId) => {
+  const letters = 'letters' in puzzle ? puzzle.letters : null;
+  const longest = letters ? longestWords(letters)[0]?.length : null;
+  const results = playerIds.map((playerId) => {
     const o = outcomes[playerId];
+    if (letters) {
+      // Odadan gelen puana güvenme, kelimeyi aynı sözlük ve harflerle denetle.
+      const word = o?.word;
+      const valid = longest && word && isWord(word) && fitsRack(word, letters) && o.reachedAtMs != null;
+      return {
+        playerId,
+        word: valid ? word : '',
+        value: valid ? word.length : null,
+        diff: valid ? longest - word.length : null,
+        reachedAtMs: valid ? o.reachedAtMs : null,
+        steps: [],
+      };
+    }
     return {
       playerId,
       value: o?.value ?? null,
       diff: o?.diff ?? null,
       reachedAtMs: o?.reachedAtMs ?? null,
       steps: o?.steps ?? [],
-      score: scores.get(playerId) ?? ZERO_SCORE,
     };
   });
+  const scores = scoreVersusRound(results, letters ? 0 : bestPossibleDiff, letters ? wordPoints : undefined);
+  return results.map((r) => ({ ...r, score: scores.get(r.playerId) ?? ZERO_SCORE }));
 }
 
 export function RoundTable({
@@ -85,7 +116,9 @@ export function RoundTable({
                   ? 'bekleniyor…'
                   : entry.value === null
                     ? 'sonuç yok'
-                    : `${entry.value} · ${entry.diff === 0 ? 'tam' : `${entry.diff} fark`} · ${formatSeconds(entry.reachedAtMs)}`}
+                    : entry.word
+                      ? `${entry.word} · ${entry.value} harf · ${formatSeconds(entry.reachedAtMs)}`
+                      : `${entry.value} · ${entry.diff === 0 ? 'tam' : `${entry.diff} fark`} · ${formatSeconds(entry.reachedAtMs)}`}
               </span>
               {!waiting && entry.steps.length > 0 && (
                 <span class="rt__path num" aria-label="İşlemleri">
@@ -116,7 +149,7 @@ export function RoundSummaryView({
 }: {
   round: number;
   rounds: number;
-  puzzle: Puzzle;
+  puzzle: MatchPuzzle;
   entries: RoundEntry[];
   names: Record<string, string>;
   solution: Solution | null | undefined;
@@ -140,19 +173,34 @@ export function RoundSummaryView({
                 : 'Kimse puan alamadı'}
         </h2>
         <p class="summary__target">
-          <span class="muted">Hedef</span> <b class="num">{puzzle.target}</b>
-          <span class="muted summary__nums">{puzzle.numbers.join(' · ')}</span>
+          {'letters' in puzzle ? (
+            <span class="muted">{[...puzzle.letters].join(' · ')} + joker</span>
+          ) : (
+            <>
+              <span class="muted">Hedef</span> <b class="num">{puzzle.target}</b>
+              <span class="muted summary__nums">{puzzle.numbers.join(' · ')}</span>
+            </>
+          )}
         </p>
       </header>
       <RoundTable ranked={ranked} names={names} pending={pending} />
       <div class="summary__solution">
-        <p class="eyebrow">{solution && solution.diff > 0 ? 'Olası en iyi sonuç' : 'En kısa çözüm'}</p>
-        {solution === undefined ? (
-          <p class="muted">Hesaplanıyor…</p>
-        ) : solution ? (
-          <StepLines steps={solution.steps} />
+        {'letters' in puzzle ? (
+          <>
+            <p class="eyebrow">En uzun kelime</p>
+            <h2>{longestWords(puzzle.letters).join(' · ')}</h2>
+          </>
         ) : (
-          <p class="muted">Çözüm bulunamadı.</p>
+          <>
+            <p class="eyebrow">{solution && solution.diff > 0 ? 'Olası en iyi sonuç' : 'En kısa çözüm'}</p>
+            {solution === undefined ? (
+              <p class="muted">Hesaplanıyor…</p>
+            ) : solution ? (
+              <StepLines steps={solution.steps} />
+            ) : (
+              <p class="muted">Çözüm bulunamadı.</p>
+            )}
+          </>
         )}
       </div>
     </section>

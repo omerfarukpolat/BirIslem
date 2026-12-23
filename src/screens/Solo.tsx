@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useState } from 'preact/hooks';
 import { useLocation } from 'preact-iso';
 import { Icon } from '../components/Icon';
 import { RoundPlayer } from '../components/round/RoundPlayer';
@@ -13,9 +13,8 @@ import { shareOrCopy } from '../lib/share';
 import { user } from '../state/auth';
 import { cleanName, nickname } from '../state/profile';
 import { settings, type GameSettings } from '../state/settings';
-import { recordGame } from '../state/stats';
 import { SaveStatus } from './SaveStatus';
-import { useRoundScore } from './useRoundScore';
+import { useSoloResult } from './useRoundScore';
 import './screens.css';
 
 interface Challenge {
@@ -78,34 +77,7 @@ export default function Solo() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   // İşlem hakkı olsa da çözüm ve puan sınırsız işleme göre: hak kolaylık değil, zorluktur
   const solution = useSolution(game.puzzle);
-  const score = useRoundScore(outcome, solution);
-  const recorded = useRef(0);
-
-  useEffect(() => {
-    if (score && outcome && recorded.current !== game.id) {
-      recorded.current = game.id;
-      recordGame(score.total, outcome.diff);
-    }
-  }, [score, outcome, game.id]);
-
-  const payload = useMemo(
-    () =>
-      score && outcome && !game.custom
-        ? {
-            mode: 'solo' as const,
-            score: score.total,
-            numbers: game.puzzle.numbers,
-            target: game.puzzle.target,
-            value: outcome.value,
-            diff: outcome.diff,
-            reachedAtMs: outcome.reachedAtMs,
-            timeLimit: game.timeLimit,
-            operationLimit: game.opLimit,
-            steps: outcome.steps,
-          }
-        : null,
-    [score, outcome, game],
-  );
+  const { score, payload } = useSoloResult(game, outcome, solution);
 
   const restart = (s: GameSettings = settings.value) => {
     setOutcome(null);

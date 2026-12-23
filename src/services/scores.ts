@@ -43,6 +43,7 @@ export interface SaveScoreInput {
   name: string;
   mode: 'solo' | 'daily';
   score: number;
+  letters?: string;
   numbers: number[];
   target: number;
   value: number | null;
@@ -74,7 +75,7 @@ export async function saveScore(s: SaveScoreInput, opts: { private: boolean }): 
     userId: s.uid,
     userName: s.name,
     score: s.score,
-    numbers: s.numbers,
+    ...(s.letters ? { letters: s.letters } : { numbers: s.numbers }),
     target: s.target,
     userResult: s.value,
     diff: s.diff,

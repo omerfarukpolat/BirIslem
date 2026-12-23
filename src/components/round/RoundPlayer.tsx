@@ -1,6 +1,7 @@
 import { memo } from 'preact/compat';
 import { useEffect, useMemo } from 'preact/hooks';
 import { formatClock } from '../../game/format';
+import type { RoundClock } from './clock';
 import { bestOnBoard, opsLeft } from '../../game/round';
 import { OP_SYMBOL, OPS } from '../../game/rules';
 import type { Op } from '../../game/types';
@@ -102,7 +103,7 @@ function Board({ ctl }: { ctl: RoundController }) {
   );
 }
 
-function Clock({ ctl }: { ctl: RoundController }) {
+export function Clock({ ctl }: { ctl: RoundClock }) {
   const s = ctl.secondsLeft.value;
   const urgent = ctl.phase.value === 'playing' && s <= 10;
   return (
@@ -114,7 +115,7 @@ function Clock({ ctl }: { ctl: RoundController }) {
 }
 
 /** Süre çubuğu tek bir CSS animasyonudur; JS her karede çalışmaz. */
-function TimerBar({ ctl }: { ctl: RoundController }) {
+export function TimerBar({ ctl }: { ctl: RoundClock }) {
   const since = ctl.playingSince.value;
   const phase = ctl.phase.value;
   const style = useMemo(() => {

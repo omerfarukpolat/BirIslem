@@ -14,7 +14,7 @@ const ascending = (a: number, b: number) => (a === b ? 0 : a < b ? -1 : 1);
  * en iyi olası sonuca olan farka, fark eşitse en yakın sonuca ulaşma süresine
  * göredir; tam eşitlikte aynı sıra ve aynı bonus. Yakınlık puanı olmayan bonus almaz.
  */
-export function scoreVersusRound(results: readonly VersusResult[], bestPossibleDiff?: number | null): Map<string, Score> {
+export function scoreVersusRound(results: readonly VersusResult[], bestPossibleDiff?: number | null, points = closenessPoints): Map<string, Score> {
   const rows = results.map((r) => {
     const effectiveDiff = r.reachedAtMs === null ? null : effectiveDiffOf(r.diff, bestPossibleDiff);
     return { r, effectiveDiff };
@@ -31,7 +31,7 @@ export function scoreVersusRound(results: readonly VersusResult[], bestPossibleD
       out.set(item.r.playerId, ZERO_SCORE);
       continue;
     }
-    const closeness = closenessPoints(item.effectiveDiff);
+    const closeness = points(item.effectiveDiff);
     const bonus = closeness > 0 ? placeBonus(rank) : 0;
     out.set(item.r.playerId, { closeness, bonus, total: closeness + bonus, effectiveDiff: item.effectiveDiff });
   }
@@ -40,6 +40,7 @@ export function scoreVersusRound(results: readonly VersusResult[], bestPossibleD
 
 /** Karşılıklı modda bir oyuncunun bir turdaki sonucu */
 export interface RoundEntry {
+  word?: string;
   playerId: string;
   value: number | null;
   diff: number | null;

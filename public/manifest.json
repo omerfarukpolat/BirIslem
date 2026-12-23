@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "Bir İşlem - Matematik Zeka Oyunu",
-  "short_name": "Bir İşlem",
-  "description": "Altı sayı, dört işlem, tek hedef. Tek başına oyna, günün sorusunu çöz ya da arkadaşlarınla aynı soruda yarış.",
+  "name": "Bir Kelime Bir İşlem",
+  "short_name": "Kelime İşlem",
+  "description": "Sekiz harf ve bir jokerle en uzun kelimeyi bul, altı sayıyla hedefe ulaş. Tek başına oyna veya arkadaşlarınla yarış.",
   "lang": "tr",
   "dir": "ltr",
   "start_url": "/",
@@ -48,6 +48,8 @@
     }
   ],
   "shortcuts": [
+    { "name": "Bir Kelime Bir İşlem", "url": "/yarisma" },
+    { "name": "Günün kelimesi", "url": "/gunun-kelimesi" },
     {
       "name": "Günün sorusu",
       "url": "/gunun-sorusu",

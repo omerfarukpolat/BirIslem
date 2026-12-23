@@ -91,10 +91,10 @@ export function effectiveDiffOf(diff: number | null, bestPossibleDiff?: number |
 }
 
 /** Tek başına ve günün sorusu: yakınlık + hız bonusu */
-export function scoreRound({ diff, reachedAtMs, bestPossibleDiff }: ScoreInput): Score {
+export function scoreRound({ diff, reachedAtMs, bestPossibleDiff }: ScoreInput, points = closenessPoints): Score {
   const effectiveDiff = effectiveDiffOf(diff, bestPossibleDiff);
   if (effectiveDiff === null || reachedAtMs === null) return ZERO_SCORE;
-  const closeness = closenessPoints(effectiveDiff);
+  const closeness = points(effectiveDiff);
   const bonus = Math.round(closeness * SPEED_SHARE * speedRatio(reachedAtMs));
   return { closeness, bonus, total: closeness + bonus, effectiveDiff };
 }

@@ -1,0 +1,27 @@
+.word-facts {
+  grid-template-columns: 2fr 1fr 1fr;
+}
+
+.word-facts div {
+  padding: 10px;
+}
+
+.word-facts dd {
+  font-size: clamp(18px, 5.2vw, 26px);
+}
+
+.word-solution {
+  display: grid;
+  gap: 4px;
+  padding: 10px 0;
+}
+
+.word-solution h2 {
+  font-size: 22px;
+}
+
+.word-solution .num {
+  font-size: 30px;
+  line-height: 1.25;
+  color: var(--teal);
+}

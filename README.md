@@ -1,18 +1,38 @@
-# Bir İşlem
+# Bir Kelime Bir İşlem
 
-Altı sayı, dört işlem, tek hedef. Beş farklı rakam (1–9) ve bir iki basamaklı sayıyla (10–99) üç basamaklı hedefe (100–999) ulaşmaya çalıştığın matematik oyunu.
+**Yarışmaya başla** ile önce bir kelime, ardından bir işlem turu oyna. Her tur en fazla 125 puan, yarışma toplamı en fazla 250 puan getirir. İstersen ana ekrandan bölümlerden birini seçip tek başına çalışabilirsin.
 
-**Modlar**
+- **Bir Kelime** oyununda sekiz harf ve bir jokerle en uzun Türkçe kelimeyi oluştur. Her taşı bir kez kullanabilirsin. Joker istediğin harf olabilir. Harflere dokun veya klavyeyle yaz. En uzun geçerli kelimen otomatik kaydedilir. Geri al, temizle ve karıştır komutları bu kaydı silmez.
+- **Bir İşlem** oyununda beş farklı rakam (1–9) ve bir iki basamaklı sayıyla (10–99) üç basamaklı hedefe (100–999) ulaşmaya çalış.
 
-- **Tek başına:** rastgele soru; süre (30 sn – 5 dk) ve işlem hakkı (sınırsız ya da 1–5) ayarlanabilir.
-- **Günün sorusu:** Türkiye saatiyle her gece değişen, herkes için aynı soru. Tek hak, 2 dakika; seri tutulur, sonuç paylaşılabilir.
-- **Karşılıklı · aynı cihazda:** 2–6 oyuncu, 3/5/7/10 tur. Herkes aynı soruyu sırayla çözer, sonuçlar tur sonunda açıklanır.
-- **Karşılıklı · çevrimiçi oda:** 5 karakterlik kodla ya da bağlantıyla katılım (en fazla 8 oyuncu). Herkes aynı soruyu aynı anda kendi telefonunda çözer.
-- **Meydan okuma:** bitirdiğin soruyu puanınla birlikte bağlantı olarak gönder; arkadaşın aynı soruyu çözüp seni geçmeye çalışsın.
+## Oyun modları
 
-Oyun bittiğinde **en kısa çözüm** gösterilir (tüm olasılıkları tarayan çözücü, Web Worker'da çalışır).
+- **Tek başına** bölümünde yarışmayı (`/yarisma`), kelimeyi (`/kelime`) veya işlemi (`/game`) seç. Her turun süresini 30 saniye ile 5 dakika arasında ayarlayabilirsin. İşlem sınırı yalnızca sayı turunda geçerlidir.
+- **Günün kelimesi** (`/gunun-kelimesi`) ve **günün işlemi** (`/gunun-sorusu`) Türkiye saatiyle gece yarısında yenilenir. Her bölüm için ayrı bir hakkın ve iki dakikan var. Tarayıcı yenilenirse süre işlemeye devam eder ve en iyi sonuç korunur.
+- **Karşılıklı** oyunda kelime, işlem veya karışık maç seç. Karışık maçta ilk tur kelimedir ve sonraki turlarda oyun türü sırayla değişir. Aynı cihazda 2–6 kişi sırayla oynar. Çevrimiçi odada en fazla 8 kişi aynı anda oynar. Herkes aynı soruyu görür.
+- **Meydan oku** ile kelime, işlem veya iki turluk yarışma için aynı soruları ve puanını içeren bir bağlantı paylaş. Bağlantıdan oynanan sorular sıralamaya girmez.
 
-## Puanlama
+## Kelime sözlüğü ve puanlama
+
+`src/game/turkish.txt` dosyası [Zemberek-NLP ana sözlüğünden](https://github.com/ahmetaa/zemberek-nlp/blob/62ed4bdf448441e4e4d41309073de860d423db03/morphology/src/main/resources/tr/master-dictionary.dict) türetilmiş, çevrimdışı çalışan bir oyun sözlüğüdür. [Kaynak, değişiklikler ve Apache 2.0 lisansı](public/zemberek-license.txt) uygulamayla birlikte dağıtılır.
+
+Sözlükteki 3–9 harfli tek sözcükler kabul edilir. Türkçe I/İ ayrımı korunur, â/î/û harfleri a/i/u olarak ele alınır. Oyun her elde 3 veya 4 sesli harf ve jokerle en az 7 harflik bir çözüm sağlar. Tur sonunda olası en uzun kelimeler gösterilir.
+
+| En uzun çözüme göre eksik harf | Kelime puanı |
+| --- | --- |
+| 0 | 100 |
+| 1 | 80 |
+| 2 | 60 |
+| 3 | 45 |
+| 4 | 30 |
+| 5 | 20 |
+| 6 | 10 |
+
+Geçerli kelime yoksa puan sıfırdır. Tek başına ve günlük oyunda işlem turundaki hız bonusu, karşılıklı oyunda ise tur sırası bonusu uygulanır. Aynı uzunlukta kelime bulanlar arasında daha hızlı olan öne geçer. Yarışma toplamı sonuç ekranında gösterilir, sıralamaya her tur kendi puanıyla girer.
+
+## İşlem puanlaması
+
+Oyun bitince en kısa çözüm gösterilir. Çözücü olasılıkları bir Web Worker içinde tarar.
 
 | Fark (en iyi olası sonuca göre) | Yakınlık puanı |
 | --- | --- |
@@ -100,4 +120,4 @@ Yeni puanlama sistemiyle kaydedilen skorlar `v: 2` alanı taşır ve sıralamada
 
 ## Lisans
 
-MIT
+Uygulama kodu MIT lisanslıdır. Oyun sözlüğünün kaynak ve lisans bilgileri [ayrı dosyada](public/zemberek-license.txt) bulunur.

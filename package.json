@@ -3,8 +3,10 @@
   "version": "2.0.0",
   "private": true,
   "type": "module",
-  "description": "Bir İşlem - Matematik Zeka Oyunu. 5 küçük sayı ve 1 büyük sayı ile hedef sayıya ulaşmaya çalışın.",
+  "description": "Bir Kelime Bir İşlem. Türkçe kelime ve matematik oyunu.",
   "keywords": [
+    "bir kelime bir işlem",
+    "kelime oyunu",
     "matematik",
     "zeka oyunu",
     "bir işlem",

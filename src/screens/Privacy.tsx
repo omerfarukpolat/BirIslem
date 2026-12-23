@@ -13,7 +13,7 @@ export default function Privacy() {
         <h1>Gizlilik politikası</h1>
         <p class="muted">Son güncelleme: 29 Ekim 2026</p>
         <p>
-          Bir İşlem; birislem.app sitesi ve Android, iOS uygulamalarıyla oynanan bir matematik oyunudur. Bu sayfa hangi
+          Bir Kelime Bir İşlem, birislem.app sitesinde ve mobil uygulamalarda oynanan bir kelime ve matematik oyunudur. Bu sayfa hangi
           verilerin neden tutulduğunu ve onları nasıl silebileceğini anlatır.
         </p>
 
@@ -28,7 +28,7 @@ export default function Privacy() {
           <li>Google hesabının adı, e-posta adresi ve profil fotoğrafı, giriş için Firebase Authentication'da (Google) tutulur.</li>
           <li>
             Sıralama için her oyunun sonucu kaydedilir: adın, kullanıcı kimliğin, puanın, soru, bulduğun sonuç, süre ve
-            yaptığın işlemler. Sıralamada adın ve puanların herkese görünür.
+            yaptığın işlemler. Kelime turlarında harfler ve bulduğun kelimenin uzunluğu kaydedilir. Sıralamada adın ve puanların herkese görünür.
           </li>
           <li>E-posta adresin skor kayıtlarına yazılmaz ve kimseye gösterilmez.</li>
         </ul>
@@ -57,7 +57,7 @@ export default function Privacy() {
 
         <h2>Çevrimiçi odalar</h2>
         <p>
-          Odaya girerken yazdığın takma ad, anonim bir kullanıcı kimliği ve tur sonuçların, odadaki oyunculara göstermek
+          Odaya girerken yazdığın takma ad, anonim bir kullanıcı kimliği ve bulduğun kelime dahil tur sonuçların, odadaki oyunculara göstermek
           için Firebase'de (Google) tutulur. Oda kayıtları 24 saat sonra silinir.
         </p>
 

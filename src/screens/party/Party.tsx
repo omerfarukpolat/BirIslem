@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { useLocation } from 'preact-iso';
 import { Icon } from '../../components/Icon';
-import { RoundSummaryView, StandingsTable, Podium, toEntries, useSolutions } from '../../components/match/Match';
-import { RoundPlayer } from '../../components/round/RoundPlayer';
+import { MatchRound, RoundSummaryView, StandingsTable, Podium, toEntries, useSolutions } from '../../components/match/Match';
+import { GAME_MODES } from '../../game/matchPuzzle';
+import type { GameMode } from '../../game/types';
 import { Confirm, Segmented, TopBar, useTitle } from '../../components/ui';
 import { formatTimeLimit } from '../../game/format';
 import { standings, type RoundEntry } from '../../game/match';
@@ -31,6 +32,7 @@ const STORE_KEY = 'birislem:party';
 const NAMES_KEY = 'birislem:party-setup';
 
 interface SetupPrefs {
+  mode?: GameMode;
   names: string[];
   rounds: number;
   timeLimit: number;
@@ -65,7 +67,7 @@ export default function Party() {
         ? party.outcomes.map((o, r) =>
             // Oynanmakta olan turun sonuçları, tur bitmeden genel duruma yansımaz
             r < party.round || party.phase === 'summary' || party.phase === 'final'
-              ? toEntries(ids, o, solutions[r]?.diff)
+              ? toEntries(ids, party.puzzles[r], o, solutions[r]?.diff)
               : [],
           )
         : [],
@@ -107,7 +109,7 @@ export default function Party() {
       )}
 
       {phase === 'playing' && (
-        <RoundPlayer
+        <MatchRound
           key={`${round}-${party.turn}`}
           puzzle={party.puzzles[round]}
           timeLimit={config.timeLimit}
@@ -171,13 +173,14 @@ export default function Party() {
 function Setup({ onStart }: { onStart: (cfg: PartyConfig) => void }) {
   const prefs = readJSON<SetupPrefs>(NAMES_KEY, { names: ['', ''], rounds: 5, timeLimit: 60 });
   const [names, setNames] = useState<string[]>(prefs.names.length >= MIN_PLAYERS ? prefs.names : ['', '']);
+  const [mode, setMode] = useState<GameMode>(prefs.mode ?? 'number');
   const [rounds, setRounds] = useState<number>(prefs.rounds);
   const [timeLimit, setTimeLimit] = useState<number>(prefs.timeLimit);
 
   const setName = (i: number, v: string) => setNames((n) => n.map((x, j) => (j === i ? v : x)));
 
   const start = () => {
-    writeJSON(NAMES_KEY, { names, rounds, timeLimit });
+    writeJSON(NAMES_KEY, { names, rounds, timeLimit, mode });
     const used = new Map<string, number>();
     const players = names.map((raw, i) => {
       let name = cleanName(raw) || `Oyuncu ${i + 1}`;
@@ -186,7 +189,7 @@ function Setup({ onStart }: { onStart: (cfg: PartyConfig) => void }) {
       if (seen > 0) name = `${name} ${seen + 1}`;
       return { id: `p${i + 1}`, name };
     });
-    onStart({ players, rounds, timeLimit });
+    onStart({ players, rounds, timeLimit, mode });
   };
 
   return (
@@ -236,6 +239,12 @@ function Setup({ onStart }: { onStart: (cfg: PartyConfig) => void }) {
       </fieldset>
 
       <fieldset class="setup__group">
+        <legend>Oyun türü</legend>
+        <Segmented label="Oyun türü" value={mode} options={GAME_MODES} onChange={setMode} />
+        {mode === 'mixed' && <p class="muted">Kelimeyle başlar, her turda oyun değişir.</p>}
+      </fieldset>
+
+      <fieldset class="setup__group">
         <legend>Tur sayısı</legend>
         <Segmented
           label="Tur sayısı"
@@ -282,7 +291,7 @@ function Handoff({
       {prev && <p class="handoff__done">{prev.name} tamamladı.</p>}
       <p class="eyebrow">Sıradaki oyuncu</p>
       <h2 class="handoff__name">{player.name}</h2>
-      <p class="muted">Cihaz sıradaki oyuncuda olsun, diğerleri ekrana bakmasın. Hazır olunca 3 saniyelik geri sayım başlar.</p>
+      <p class="muted">Bu tur <b>{'letters' in party.puzzles[party.round] ? 'Bir Kelime' : 'Bir İşlem'}</b> oynanacak. Cihazı sıradaki oyuncuya ver. Hazır olunca 3 saniyelik geri sayım başlar.</p>
       <button type="button" class="btn btn--primary btn--lg btn--block" onClick={onReady} autofocus>
         Hazırım
       </button>

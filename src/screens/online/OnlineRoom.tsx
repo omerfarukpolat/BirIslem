@@ -1,14 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { useLocation, useRoute } from 'preact-iso';
 import { Icon } from '../../components/Icon';
-import { Podium, RoundSummaryView, StandingsTable, toEntries, useSolutions } from '../../components/match/Match';
-import { RoundPlayer } from '../../components/round/RoundPlayer';
+import { MatchRound, Podium, RoundSummaryView, StandingsTable, toEntries, useSolutions } from '../../components/match/Match';
 import { SignInButton } from '../../components/SignInButton';
 import { Confirm, Segmented, TopBar, useTitle } from '../../components/ui';
 import { formatElapsed, formatTimeLimit } from '../../game/format';
 import { standings } from '../../game/match';
-import { generatePuzzle } from '../../game/rules';
-import type { Puzzle, RoundOutcome } from '../../game/types';
+import { GAME_MODES, matchPuzzle } from '../../game/matchPuzzle';
+import type { RoundOutcome } from '../../game/types';
 import { shareOrCopy } from '../../lib/share';
 import { ensureSession, type AppUser } from '../../state/auth';
 import { cleanName, NAME_MAX, nickname } from '../../state/profile';
@@ -194,6 +193,7 @@ export default function OnlineRoom() {
   }
 
   // ---------- Türetilmiş durum ----------
+  const puzzle = currentPuzzle(room);
   const phase = derivePhase(room, players, results, me.uid, now, localDone);
   const hostUid = effectiveHost(room, players, now);
   const iAmHost = hostUid === me.uid;
@@ -202,7 +202,7 @@ export default function OnlineRoom() {
   const names = Object.fromEntries(players.map((p) => [p.uid, p.name]));
   const done = completedRounds(room, players, results, now);
   const roundEntries = Array.from({ length: done }, (_, i) =>
-    toEntries(ids, Object.fromEntries(resultsFor(results, room.game, i + 1)), solutions[i]?.diff),
+    toEntries(ids, room.puzzles[i], Object.fromEntries(resultsFor(results, room.game, i + 1)), solutions[i]?.diff),
   );
   const table = standings(ids, roundEntries);
 
@@ -220,7 +220,7 @@ export default function OnlineRoom() {
     }
   };
 
-  const startNext = () => asHost((s) => s.startRound(code, room.round, generatePuzzle()));
+  const startNext = () => asHost((s) => s.startRound(code, room.round, matchPuzzle(room.mode, room.round)));
 
   const leave = async () => {
     setLeaveOpen(false);
@@ -276,7 +276,7 @@ export default function OnlineRoom() {
               setLocalDone(`${g}:${r}`);
               setLastOutcome(o);
               svc
-                ?.submitResult(code, { uid: me.uid, game: g, round: r, value: o.value, diff: o.diff, reachedAtMs: o.reachedAtMs, steps: o.steps })
+                ?.submitResult(code, { uid: me.uid, game: g, round: r, value: o.value, diff: o.diff, reachedAtMs: o.reachedAtMs, steps: o.steps, ...(o.word !== undefined ? { word: o.word } : {}) })
                 .catch((err) => toast(`Sonucun gönderilemedi: ${onlineErrorText(err)}`, 5000));
             }}
           />
@@ -288,12 +288,12 @@ export default function OnlineRoom() {
         <Waiting room={room} players={players} results={results} me={me.uid} now={now} outcome={lastOutcome} />
       )}
 
-      {phase === 'summary' && currentPuzzle(room) && (
+      {phase === 'summary' && puzzle && (
         <div class="party-stack">
           <RoundSummaryView
             round={room.round - 1}
             rounds={room.rounds}
-            puzzle={currentPuzzle(room)!}
+            puzzle={puzzle}
             entries={roundEntries[room.round - 1] ?? []}
             names={names}
             solution={solutions[room.round - 1]}
@@ -319,6 +319,10 @@ export default function OnlineRoom() {
         <div class="party-stack">
           <Podium standings={table} names={names} />
           <StandingsTable standings={table} names={names} />
+          {puzzle && 'letters' in puzzle && (
+            <RoundSummaryView round={room.round - 1} rounds={room.rounds} puzzle={puzzle}
+              entries={roundEntries[room.round - 1] ?? []} names={names} solution={null} />
+          )}
           {iAmHost ? (
             <div class="result-actions">
               <button
@@ -459,8 +463,8 @@ function Lobby({
   const link = `${location.origin}/oda/${room.code}`;
   const invite = () =>
     shareOrCopy({
-      title: 'Bir İşlem',
-      text: `Bir İşlem'de benimle yarış! Oda kodu: ${room.code}`,
+      title: 'Bir Kelime Bir İşlem',
+      text: `Bir Kelime Bir İşlem’de benimle yarış! Oda kodu ${room.code}`,
       url: link,
     });
   const sorted = players.slice().sort((a, b) => (a.joinedAt ?? Infinity) - (b.joinedAt ?? Infinity));
@@ -514,6 +518,7 @@ function Lobby({
       </div>
 
       <div class="lobby__settings">
+        <p>Oyun türü <b>{GAME_MODES.find((m) => m.value === room.mode)?.label ?? 'İşlem'}</b></p>
         {iAmHost ? (
           <>
             <div class="online-card__row">
@@ -569,12 +574,12 @@ function OnlinePlay({
   serverNow: () => number;
   onFinish: (o: RoundOutcome) => void;
 }) {
-  const puzzle = currentPuzzle(room) as Puzzle;
+  const puzzle = currentPuzzle(room)!;
   const startAt = useMemo(() => {
     const w = roundWindow(room)!;
     return performance.now() + (w.playStart - serverNow());
   }, []);
-  return <RoundPlayer puzzle={puzzle} timeLimit={room.timeLimit} startAt={startAt} onFinish={onFinish} />;
+  return <MatchRound puzzle={puzzle} timeLimit={room.timeLimit} startAt={startAt} onFinish={onFinish} />;
 }
 
 function DoneCounter({ players, results, room, now }: { players: PlayerData[]; results: ResultData[]; room: RoomData; now: number }) {
@@ -613,9 +618,9 @@ function Waiting({
     <section class="waiting">
       <p class="eyebrow">Sonucun gönderildi</p>
       <p class="waiting__mine num">
-        {mine?.value ?? '–'}
+        {mine?.word || (mine?.value ?? '–')}
         <span>
-          {mine?.diff === 0
+          {mine?.word ? `${mine.value} harf · ${formatElapsed(mine.reachedAtMs)}` : mine?.diff === 0
             ? 'tam isabet'
             : mine?.diff != null
               ? `${mine.diff} fark · ${formatElapsed(mine.reachedAtMs)}`

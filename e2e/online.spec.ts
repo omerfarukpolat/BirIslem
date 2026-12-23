@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { finish, op, tile, waitForPlay } from './helpers';
 
@@ -56,4 +57,51 @@ test('two players finish a room match and see the same standings', async ({ brow
 
   await host.getByRole('button', { name: /Rövanş/ }).click();
   await expect(guest.locator('.lobby')).toBeVisible();
+});
+
+test('mixed room shares letters, waits for both players and switches to numbers', async ({ browser }) => {
+  const host = await player(browser);
+  const guest = await player(browser);
+  await host.goto('/oda');
+  await host.getByPlaceholder('Örn. Deniz').fill('Ada');
+  await host.getByRole('radio', { name: 'Karışık' }).click();
+  await host.getByRole('button', { name: 'Oda kur' }).click();
+  await host.waitForURL(/\/oda\/[A-Z0-9]{5}$/);
+  await guest.goto(host.url());
+  await guest.locator('input').first().fill('Ege');
+  await guest.getByRole('button', { name: /Katıl/ }).click();
+  await expect(guest.locator('.lobby__settings')).toContainText('Karışık');
+  await host.getByRole('button', { name: 'Maçı başlat' }).click();
+  for (const p of [host, guest]) await expect(p.locator('.joker')).toBeEnabled({ timeout: 10000 });
+  expect(await host.locator('.word-rack').innerText()).toBe(await guest.locator('.word-rack').innerText());
+  const rack = await host.locator('.word-rack button:not(.joker)').allTextContents();
+  const answer = readFileSync('src/game/turkish.txt', 'utf8').split(/\s+/).find((word) => {
+    const left = [...rack];
+    let missing = 0;
+    for (const c of word) {
+      const index = left.indexOf(c);
+      if (index < 0) missing++;
+      else left.splice(index, 1);
+    }
+    return word.length >= 7 && missing <= 1;
+  })!;
+  for (const ch of answer) {
+    const tile = host.locator('.word-rack button:enabled').filter({ hasText: new RegExp('^' + ch + '$') }).first();
+    if (await tile.count()) await tile.click();
+    else {
+      await host.locator('.joker').click();
+      await host.getByRole('dialog').getByRole('button', { name: ch, exact: true }).click();
+    }
+  }
+  await expect(host.locator('.word-best')).toContainText(answer);
+  await finish(host);
+  await expect(host.locator('.waiting')).toContainText(answer);
+  await expect(guest.locator('.summary')).toHaveCount(0);
+  await finish(guest);
+  await expect(host.locator('.summary__solution')).toContainText('En uzun kelime');
+  await expect(guest.locator('.rt__row.is-winner')).toContainText(answer);
+  await expect(guest.locator('.rt__row.is-winner .rt__pts')).toHaveText('125');
+  expect(await guest.locator('.summary__solution').innerText()).toEqual(await host.locator('.summary__solution').innerText());
+  await host.getByRole('button', { name: 'Sonraki tur' }).click();
+  await Promise.all([waitForPlay(host), waitForPlay(guest)]);
 });

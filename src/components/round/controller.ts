@@ -13,8 +13,7 @@ import {
 } from '../../game/round';
 import type { FinishReason, Op, Puzzle, RoundOutcome } from '../../game/types';
 import { buzz, sfx } from '../../state/sound';
-
-export type Phase = 'countdown' | 'playing' | 'celebrate' | 'done';
+import { createClock } from './clock';
 
 export interface RoundOptions {
   puzzle: Puzzle;
@@ -45,22 +44,14 @@ const EXACT_PAUSE_MS = 1100;
  * sinyalleri okur; böylece saniyede bir sadece süre göstergesi yeniden çizilir.
  */
 export function createRoundController(opts: RoundOptions) {
-  const limitMs = opts.timeLimit * 1000;
-  const startAt = opts.startAt ?? performance.now();
-  const now = () => performance.now();
-  const elapsed = () => Math.min(limitMs, Math.max(0, now() - startAt));
+  const clock = createClock(opts.timeLimit, opts.startAt, () => finish('timeout'));
+  const { limitMs, elapsed, phase, stop } = clock;
 
   const round = signal<RoundState>({ ...createRound(opts.puzzle, opts.opLimit ?? 0), best: opts.initialBest ?? null });
   const first = signal<number | null>(null);
   const op = signal<Op | null>(null);
-  const phase = signal<Phase>(now() < startAt ? 'countdown' : 'playing');
-  const secondsLeft = signal(Math.ceil((limitMs - elapsed()) / 1000));
-  const countdown = signal(Math.max(0, Math.ceil((startAt - now()) / 1000)));
   const flash = signal<{ text: string; tone: 'bad' | 'good' | 'info'; id: number } | null>(null);
   const confirmFinish = signal(false);
-  /** Oyun başladığında (performance.now) — süre çubuğunu senkronlamak için */
-  const playingSince = signal<number | null>(phase.value === 'playing' ? now() : null);
-
   const interactive = computed(() => phase.value === 'playing');
 
   /** İkinci sayı seçilirken hangi yuvaların geçerli olduğu */
@@ -102,43 +93,6 @@ export function createRoundController(opts: RoundOptions) {
     if (reason === 'timeout') sfx.end();
     opts.onFinish(outcomeOf(round.value, at, reason));
   };
-
-  const tick = () => {
-    if (finished) return;
-    const t = now();
-    if (phase.value === 'countdown') {
-      const left = Math.ceil((startAt - t) / 1000);
-      if (left > 0) {
-        if (left !== countdown.value) {
-          countdown.value = left;
-          sfx.count();
-        }
-        return;
-      }
-      batch(() => {
-        countdown.value = 0;
-        phase.value = 'playing';
-        playingSince.value = t;
-      });
-      sfx.go();
-    }
-    if (phase.value !== 'playing') return;
-    const left = Math.max(0, Math.ceil((limitMs - (t - startAt)) / 1000));
-    if (left !== secondsLeft.value) {
-      secondsLeft.value = left;
-      if (left > 0 && left <= 10) sfx.tick();
-    }
-    if (t - startAt >= limitMs) finish('timeout');
-  };
-
-  const interval = setInterval(tick, 200);
-  const onVisible = () => document.visibilityState === 'visible' && tick();
-  document.addEventListener('visibilitychange', onVisible);
-
-  function stop() {
-    clearInterval(interval);
-    document.removeEventListener('visibilitychange', onVisible);
-  }
 
   function dispose() {
     stop();
@@ -258,17 +212,12 @@ export function createRoundController(opts: RoundOptions) {
   }
 
   return {
-    limitMs,
-    startAt,
+    ...clock,
     round,
     first,
     op,
-    phase,
-    secondsLeft,
-    countdown,
     flash,
     confirmFinish,
-    playingSince,
     validity,
     interactive,
     pickTile,
@@ -278,7 +227,6 @@ export function createRoundController(opts: RoundOptions) {
     resetAll,
     requestFinish,
     dispose,
-    tick,
   };
 }
 

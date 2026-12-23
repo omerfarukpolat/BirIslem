@@ -203,9 +203,10 @@
 
 .waiting__mine {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   gap: 10px;
-  font-size: 64px;
+  font-size: clamp(40px, 11vw, 64px);
   line-height: 1;
 }
 

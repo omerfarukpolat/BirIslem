@@ -1,6 +1,7 @@
 import { signal } from '@preact/signals';
 import { previousKey } from '../game/daily';
-import type { SimpleStep } from '../game/types';
+import type { WordBest } from '../game/words';
+import type { RoundOutcome, SimpleStep } from '../game/types';
 import { readJSON, writeJSON } from '../lib/storage';
 
 /** Cihazda tutulan kişisel istatistikler (giriş gerektirmez). */
@@ -61,4 +62,23 @@ export function currentStreak(todayKey: string): number {
   const s = stats.value;
   if (!s.lastDaily) return 0;
   return s.lastDaily === todayKey || s.lastDaily === previousKey(todayKey) ? s.streak : 0;
+}
+
+interface DailyWord {
+  day: string;
+  startedAt: number;
+  best?: WordBest;
+  result?: RoundOutcome;
+  score?: number;
+}
+
+const DAILY_WORD_KEY = 'birislem:daily-word';
+
+export function readDailyWord(day: string) {
+  const saved = readJSON<DailyWord | null>(DAILY_WORD_KEY, null);
+  return saved?.day === day ? saved : null;
+}
+
+export function saveDailyWord(play: DailyWord) {
+  writeJSON(DAILY_WORD_KEY, play);
 }

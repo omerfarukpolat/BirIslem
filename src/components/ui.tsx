@@ -119,7 +119,7 @@ export function TopBar({
 /** Başlık etiketini günceller. */
 export function useTitle(title: string) {
   useEffect(() => {
-    document.title = title ? `${title} · Bir İşlem` : 'Bir İşlem - Matematik Zeka Oyunu';
+    document.title = title ? `${title} · Bir Kelime Bir İşlem` : 'Bir Kelime Bir İşlem';
   }, [title]);
 }
 

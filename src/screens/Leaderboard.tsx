@@ -23,11 +23,12 @@ import { authReady, googleSignInAvailable, initAuth, session } from '../state/au
 import { joinAnonymously, loadProfile, player } from '../state/player';
 import './leaderboard.css';
 
-type Tab = 'soru' | LeaderboardPeriod;
+type Tab = 'soru' | 'kelime' | LeaderboardPeriod;
 type SortKey = 'bestOfScore' | 'totalScore' | 'averageScore' | 'bestScore' | 'gamesPlayed';
 
 const TABS: { value: Tab; label: string }[] = [
-  { value: 'soru', label: 'Günün sorusu' },
+  { value: 'kelime', label: 'Günün kelimesi' },
+  { value: 'soru', label: 'Günün işlemi' },
   { value: 'daily', label: 'Bugün' },
   { value: 'weekly', label: 'Bu hafta' },
   { value: 'monthly', label: 'Bu ay' },
@@ -66,6 +67,8 @@ export default function Leaderboard() {
   const s = session.value;
   const p = player.value;
   const today = dailyKey();
+  const isDaily = tab === 'soru' || tab === 'kelime';
+  const puzzleId = tab === 'kelime' ? 'kelime_' + today : today;
 
   useEffect(() => initAuth(true), []);
 
@@ -92,9 +95,9 @@ export default function Leaderboard() {
   useEffect(() => {
     if (view?.kind !== 'public') return;
     let alive = true;
-    if (tab === 'soru') {
+    if (isDaily) {
       setDaily({ state: 'loading' });
-      fetchDaily(today)
+      fetchDaily(puzzleId)
         .then((data) => alive && setDaily({ state: 'ok', data }))
         .catch(() => alive && setDaily({ state: 'error' }));
     } else {
@@ -132,7 +135,7 @@ export default function Leaderboard() {
   // Anonim oyuncu yalnızca kendi kayıtlarını görür
   const boardShown: Load<LeaderboardEntry[]> = privateView
     ? own.state === 'ok'
-      ? { state: 'ok', data: own.data.period(tab === 'soru' ? 'daily' : tab) }
+      ? { state: 'ok', data: own.data.period(isDaily ? 'daily' : tab) }
       : own
     : view?.kind === 'error'
       ? { state: 'error' }
@@ -141,7 +144,7 @@ export default function Leaderboard() {
         : { state: 'loading' };
   const dailyShown: Load<DailyEntry[]> = privateView
     ? own.state === 'ok'
-      ? { state: 'ok', data: own.data.daily(today) }
+      ? { state: 'ok', data: own.data.daily(puzzleId) }
       : own
     : view?.kind === 'error'
       ? { state: 'error' }
@@ -194,7 +197,7 @@ export default function Leaderboard() {
           </p>
           <PrivacyChoice />
         </div>
-      ) : tab === 'soru' ? (
+      ) : isDaily ? (
         <>
           <p class="lb-caption muted">
             #{dailyNumber(today)} · {privateView ? 'bugünkü sonucun' : 'herkes aynı soruyu, tek hakla çözdü'}
@@ -206,7 +209,7 @@ export default function Leaderboard() {
               <Empty
                 text={privateView ? 'Bugünün sorusunu henüz çözmedin.' : 'Bugünün sorusunu henüz kimse kaydetmedi.'}
                 cta="Soruyu çöz"
-                onCta={() => route('/gunun-sorusu')}
+                onCta={() => route(tab === 'kelime' ? '/gunun-kelimesi' : '/gunun-sorusu')}
               />
             ) : (
               <ol class="lb-list">
@@ -216,7 +219,7 @@ export default function Leaderboard() {
                     rank={i + 1}
                     name={e.userName}
                     me={e.userId === p?.uid}
-                    detail={`${e.diff === 0 ? 'Tam isabet' : e.diff === null ? 'Sonuç yok' : `${e.diff} fark`} · ${formatSeconds(e.timeUsedMs)}`}
+                    detail={`${tab === 'kelime' && e.value ? `${e.value} harf` : e.diff === 0 ? 'Tam isabet' : e.diff === null ? 'Sonuç yok' : `${e.diff} fark`} · ${formatSeconds(e.timeUsedMs)}`}
                     value={e.score}
                   />
                 ))}

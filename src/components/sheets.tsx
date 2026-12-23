@@ -91,6 +91,17 @@ export function SettingsSheet({
 export function HowToSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   return (
     <Sheet open={open} onClose={onClose} title="Nasıl oynanır?">
+      <div class="rules-table">
+        <h3>Bir Kelime Bir İşlem</h3>
+        <p>Yarışmada önce kelime, sonra işlem turunu oyna. Her tur en fazla {MAX_SCORE} puan getirir. İki turda en fazla {2 * MAX_SCORE} puan kazanabilirsin. Ana menüden tek bir bölüm de seçebilirsin.</p>
+        <h3>Bir Kelime</h3>
+        <p>8 harf ve 1 jokerle en uzun Türkçe kelimeyi oluştur. Her taşı bir kez kullanabilirsin. Joker istediğin harfin yerine geçer. Örneğin K, A, L, E ve jokerle KALEM yazabilirsin.</p>
+        <p>Harflere dokun veya klavyeyle yaz. Eksik harf için klavyede joker otomatik kullanılır. En uzun geçerli kelimen saklanır. Daha uzununu denemek için temizle, hazır olduğunda Bitir’e bas.</p>
+        <p>Oyun sözlüğündeki 3–9 harfli kelimeler geçerli. Özel isimler ve sözlükte yer almayan çekimli biçimler sayılmaz. Şapkalı harfleri a, i ve u ile yazabilirsin.</p>
+        <p>En uzun çözüm 100 puan. Her eksik harfte puan sırasıyla 80, 60, 45, 30, 20 ve 10 olur. Hız bonusu ilk 10 saniyede %25, iki dakika sonunda sıfırdır.</p>
+        <a class="muted" href="/zemberek-license.txt" target="_blank" rel="noopener">Sözlük kaynağı ve lisansı</a>
+      </div>
+      <h3>Bir İşlem</h3>
       <ol class="howto">
         <li>
           <b>Altı sayın var:</b> beş farklı rakam (1–9) ve bir iki basamaklı sayı (10–99). Hedef 100 ile 999 arasında.
@@ -154,7 +165,7 @@ export function HowToSheet({ open, onClose }: { open: boolean; onClose: () => vo
       <div class="rules-table">
         <h3>Karşılıklı</h3>
         <p class="muted">
-          Herkes aynı soruyu çözer. Yakınlık puanına hız bonusu yerine <b>tur sırası bonusu</b> eklenir: daha yakın olan,
+          Kelime turunda en uzun kelimeyi, işlem turunda en yakın sonucu bulan kazanır. Eşitlikte hız belirleyicidir. Tur puanına hız bonusu yerine <b>tur sırası bonusu</b> eklenir: daha yakın olan,
           eşitse daha hızlı olan öne geçer. 1. +{PLACE_BONUS[0]}, 2. +{PLACE_BONUS[1]}, 3. +{PLACE_BONUS[2]}, diğerleri +
           {PLACE_BONUS[3]} (yakınlık puanı alanlar). Turların toplamı kazananı belirler; eşitlikte daha çok tur kazanan öne
           geçer.

@@ -14,7 +14,7 @@ import {
   type DocumentData,
   type Unsubscribe,
 } from 'firebase/firestore';
-import type { Puzzle } from '../game/types';
+import type { GameMode, MatchPuzzle } from '../game/types';
 import { randomCode, type PlayerData, type ResultData, type RoomData, type RoomStatus } from '../screens/online/roomLogic';
 import { firestore } from './db';
 
@@ -33,6 +33,7 @@ function toRoom(code: string, d: DocumentData): RoomData {
     hostUid: d.hostUid,
     status: d.status as RoomStatus,
     rounds: d.rounds,
+    mode: d.mode === 'mixed' || d.mode === 'word' ? d.mode : 'number',
     timeLimit: d.timeLimit,
     game: d.game,
     round: d.round,
@@ -41,7 +42,7 @@ function toRoom(code: string, d: DocumentData): RoomData {
   };
 }
 
-export async function createRoom(host: { uid: string; name: string }, rounds: number, timeLimit: number): Promise<string> {
+export async function createRoom(host: { uid: string; name: string }, rounds: number, timeLimit: number, mode: GameMode = 'number'): Promise<string> {
   for (let attempt = 0; attempt < 6; attempt++) {
     const code = randomCode();
     const created = await runTransaction(firestore(), async (tx) => {
@@ -52,6 +53,7 @@ export async function createRoom(host: { uid: string; name: string }, rounds: nu
         hostUid: host.uid,
         status: 'lobby',
         rounds,
+        mode,
         timeLimit,
         game: 1,
         round: 0,
@@ -149,6 +151,7 @@ export function watchResults(code: string, game: number, cb: (results: ResultDat
           uid: x.uid,
           game: x.game,
           round: x.round,
+          word: typeof x.word === 'string' ? x.word : undefined,
           value: x.value ?? null,
           diff: x.diff ?? null,
           reachedAtMs: x.reachedAtMs ?? null,
@@ -170,11 +173,11 @@ export async function submitResult(code: string, r: ResultData): Promise<void> {
 }
 
 /** Oda sahibi: bir sonraki turu başlatır. Aynı anda iki istemci basarsa biri kazanır. */
-export async function startRound(code: string, expectedRound: number, puzzle: Puzzle): Promise<void> {
+export async function startRound(code: string, expectedRound: number, puzzle: MatchPuzzle): Promise<void> {
   await runTransaction(firestore(), async (tx) => {
     const snap = await tx.get(roomRef(code));
     if (!snap.exists() || snap.data().round !== expectedRound) return;
-    const history: Puzzle[] = expectedRound === 0 ? [] : (snap.data().puzzles ?? []);
+    const history: MatchPuzzle[] = expectedRound === 0 ? [] : (snap.data().puzzles ?? []);
     tx.update(roomRef(code), {
       status: 'playing',
       round: expectedRound + 1,

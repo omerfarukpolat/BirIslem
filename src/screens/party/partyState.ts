@@ -1,5 +1,6 @@
-import { generatePuzzle, type Rng } from '../../game/rules';
-import type { Puzzle, RoundOutcome } from '../../game/types';
+import { matchPuzzle } from '../../game/matchPuzzle';
+import type { Rng } from '../../game/rules';
+import type { GameMode, MatchPuzzle, RoundOutcome } from '../../game/types';
 
 export interface PartyPlayer {
   id: string;
@@ -7,6 +8,7 @@ export interface PartyPlayer {
 }
 
 export interface PartyConfig {
+  mode?: GameMode;
   players: PartyPlayer[];
   rounds: number;
   /** saniye */
@@ -23,7 +25,7 @@ export type PartyPhase = 'handoff' | 'playing' | 'summary' | 'final';
 
 export interface Party {
   config: PartyConfig;
-  puzzles: Puzzle[];
+  puzzles: MatchPuzzle[];
   /** outcomes[tur][oyuncuId] */
   outcomes: Record<string, RoundOutcome>[];
   round: number;
@@ -39,7 +41,7 @@ export const PARTY_TIME_OPTIONS = [30, 45, 60, 90, 120] as const;
 export function createParty(config: PartyConfig, rng?: Rng): Party {
   return {
     config,
-    puzzles: [generatePuzzle(rng)],
+    puzzles: [matchPuzzle(config.mode, 0, rng)],
     outcomes: [{}],
     round: 0,
     turn: 0,
@@ -77,7 +79,7 @@ export function nextRound(p: Party, rng?: Rng): Party {
   if (p.round >= p.config.rounds - 1) return { ...p, phase: 'final' };
   return {
     ...p,
-    puzzles: [...p.puzzles, generatePuzzle(rng)],
+    puzzles: [...p.puzzles, matchPuzzle(p.config.mode, p.round + 1, rng)],
     outcomes: [...p.outcomes, {}],
     round: p.round + 1,
     turn: 0,

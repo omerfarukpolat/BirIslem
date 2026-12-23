@@ -3,6 +3,8 @@ import { useLocation } from 'preact-iso';
 import { Icon } from '../../components/Icon';
 import { SignInButton } from '../../components/SignInButton';
 import { Segmented, TopBar, useTitle } from '../../components/ui';
+import { GAME_MODES } from '../../game/matchPuzzle';
+import type { GameMode } from '../../game/types';
 import { formatTimeLimit } from '../../game/format';
 import { firebaseEnabled } from '../../services/config';
 import { ensureSession, user } from '../../state/auth';
@@ -18,8 +20,9 @@ const PREFS_KEY = 'birislem:room-setup';
 export default function OnlineEntry() {
   useTitle('Çevrimiçi oda');
   const { route } = useLocation();
-  const prefs = readJSON(PREFS_KEY, { rounds: 5, timeLimit: 60 });
+  const prefs = readJSON<{ rounds: number; timeLimit: number; mode?: GameMode }>(PREFS_KEY, { rounds: 5, timeLimit: 60 });
   const [name, setName] = useState(nickname.value || (player.value?.anonymous ? '' : user.value?.name.split(' ')[0]) || '');
+  const [mode, setMode] = useState<GameMode>(prefs.mode ?? 'number');
   const [rounds, setRounds] = useState<number>(prefs.rounds);
   const [timeLimit, setTimeLimit] = useState<number>(prefs.timeLimit);
   const [code, setCode] = useState('');
@@ -41,11 +44,11 @@ export default function OnlineEntry() {
     if (!n) return;
     setBusy('create');
     setError(null);
-    writeJSON(PREFS_KEY, { rounds, timeLimit });
+    writeJSON(PREFS_KEY, { rounds, timeLimit, mode });
     try {
       const me = await ensureSession(n);
       const { createRoom } = await import('../../services/rooms');
-      const roomCode = await createRoom({ uid: me.uid, name: n }, rounds, timeLimit);
+      const roomCode = await createRoom({ uid: me.uid, name: n }, rounds, timeLimit, mode);
       route(`/oda/${roomCode}`);
     } catch (err) {
       console.warn(err);
@@ -85,8 +88,7 @@ export default function OnlineEntry() {
       <TopBar title="Çevrimiçi oda" />
       <div class="online-entry">
         <p class="setup__lead">
-          Arkadaşların kendi telefonlarından odaya katılır. Her turda herkes aynı soruyu aynı anda çözer; en yakın ve en
-          hızlı olan kazanır.
+          Arkadaşların kendi telefonlarından odaya katılır. Herkes aynı soruyu aynı anda çözer. Eşitlikte en hızlı olan kazanır.
         </p>
 
         <label class="field">
@@ -103,6 +105,11 @@ export default function OnlineEntry() {
 
         <section class="online-card">
           <h2>Oda kur</h2>
+          <div class="online-card__row">
+            <span class="field__label">Oyun türü</span>
+            <Segmented label="Oyun türü" value={mode} options={GAME_MODES} onChange={setMode} />
+            {mode === 'mixed' && <p class="muted">Kelimeyle başlar, her turda oyun değişir.</p>}
+          </div>
           <div class="online-card__row">
             <span class="field__label">Tur sayısı</span>
             <Segmented

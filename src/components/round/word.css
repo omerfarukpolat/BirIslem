@@ -1,0 +1,103 @@
+.word-slots {
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  gap: clamp(3px, 1vw, 7px);
+  padding: 16px 0 22px;
+  height: clamp(94px, 23vw, 130px);
+  perspective: 500px;
+}
+
+.word-slots .flap,
+.word-blank {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  font-size: clamp(24px, 7vw, 48px);
+}
+
+.word-blank {
+  background: var(--board-cell-2);
+  border-bottom: 3px solid var(--board-cell);
+}
+
+.word-slots .board__count {
+  grid-column: 1 / -1;
+  font-size: clamp(48px, 12vw, 78px);
+}
+
+.word-slots .is-joker {
+  background: var(--board-ink);
+  color: #13273e;
+}
+
+.word-slots .flap::after {
+  opacity: 0.22;
+  height: 1px;
+}
+
+.word-best {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.word-round .hint {
+  min-height: 54px;
+  line-height: 1.3;
+}
+
+.word-rack {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px 8px;
+  margin-bottom: 4px;
+}
+
+.word-rack .joker {
+  grid-area: 1 / 5 / 3 / 6;
+  height: auto;
+  background: var(--amber);
+  color: #13273e;
+  font-size: 21px;
+}
+
+.joker span {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+
+.word-rack button:disabled {
+  opacity: 0.32;
+  transform: translateY(var(--press));
+  box-shadow: none;
+  cursor: default;
+}
+
+.word-note {
+  font-size: 15px;
+}
+
+.joker-letters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(40px, 1fr));
+  gap: 10px 6px;
+}
+
+.joker-letters .btn {
+  padding: 0;
+  font-size: 24px;
+}
+
+@media (max-width: 410px) {
+  .word-round .actions .btn {
+    padding: 0 3px;
+    gap: 4px;
+    font-size: 14px;
+  }
+  .word-round .actions svg {
+    width: 17px;
+  }
+}

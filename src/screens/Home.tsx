@@ -10,7 +10,7 @@ import { session } from '../state/auth';
 import { player } from '../state/player';
 import { firebaseEnabled } from '../services/config';
 import { settings } from '../state/settings';
-import { currentStreak, stats } from '../state/stats';
+import { currentStreak, readDailyWord, stats } from '../state/stats';
 import './home.css';
 
 export default function Home() {
@@ -20,6 +20,7 @@ export default function Home() {
   const close = () => setSheet(null);
 
   const today = dailyKey();
+  const dailyWord = readDailyWord(today);
   const todayRecord = stats.value.daily[today];
   const streak = currentStreak(today);
   const s = settings.value;
@@ -29,9 +30,9 @@ export default function Home() {
   return (
     <main class="page home">
       <header class="home__bar">
-        <a class="brand" href="/" aria-label="Bir İşlem ana sayfa">
+        <a class="brand" href="/" aria-label="Bir Kelime Bir İşlem ana sayfa">
           <LogoMark size={34} />
-          <span>Bir İşlem</span>
+          <span>Bir Kelime Bir İşlem</span>
         </a>
         <div class="home__bar-right">
           <button type="button" class="icon-btn" aria-label="Ayarlar" onClick={() => setSheet('settings')}>
@@ -40,7 +41,11 @@ export default function Home() {
           {firebaseEnabled &&
             (p ? (
               <button type="button" class="avatar-btn" aria-label="Hesap" onClick={() => setSheet('account')}>
-                {p.google ? <Avatar name={p.name} photo={session.value?.photoURL ?? null} size={36} /> : <Avatar anonymous size={36} />}
+                {p.google ? (
+                  <Avatar name={p.name} photo={session.value?.photoURL ?? null} size={36} />
+                ) : (
+                  <Avatar anonymous size={36} />
+                )}
               </button>
             ) : (
               <SignInButton class="btn btn--sm signin" ariaLabel="Google ile giriş yap" label={<span>Giriş</span>} />
@@ -50,51 +55,66 @@ export default function Home() {
 
       <section class="hero">
         <h1>
-          Altı sayı,
-          <br />
-          dört işlem,
+          Sekiz harf, <br />
+          altı sayı,
           <br />
           <em>tek hedef.</em>
         </h1>
         <p class="muted">
-          Verilen sayılarla toplama, çıkarma, çarpma ve bölme yaparak üç basamaklı hedefe ulaş. Tam bulamazsan en
-          yakını da puan getirir.
+          En uzun kelimeyi bul. Eksik bir harfi jokerle tamamlayabilirsin. İkinci turda dört işlemle hedef sayıya ulaş.
         </p>
       </section>
 
       <nav class="modes" aria-label="Oyun modları">
-        {/* <a> tıklamalarını preact-iso yönlendirir */}
-        <a class="mode mode--solo" href="/game">
-          <span class="mode__badge num">1</span>
-          <span class="mode__text">
-            <span class="mode__title">Tek başına</span>
-            <span class="mode__desc">
-              Rastgele soru · {formatTimeLimit(s.timeLimit)}
+        <section class="mode mode--solo">
+          <span class="mode__badge num" aria-hidden="true">
+            1
+          </span>
+          <div class="mode__text">
+            <h2 class="mode__title">Tek başına</h2>
+            <p class="mode__desc">
+              Kelime ve işlem · Tur başına {formatTimeLimit(s.timeLimit)}
               {s.operationLimit ? ` · ${s.operationLimit} işlem hakkı` : ''}
-            </span>
-          </span>
-          <Icon name="arrow" class="mode__arrow" />
-        </a>
+            </p>
+          </div>
+          <a class="btn btn--primary mode__start" href="/yarisma">
+            Yarışmaya başla <Icon name="arrow" />
+          </a>
+          <div class="mode__split">
+            <a class="btn" href="/kelime">
+              Bir Kelime
+            </a>
+            <a class="btn" href="/game" aria-label="Bir İşlem · Tek başına">
+              Bir İşlem
+            </a>
+          </div>
+        </section>
 
-        <a class="mode mode--daily" href="/gunun-sorusu">
+        <section class="mode mode--daily">
           <span class="mode__badge num">{Number(today.slice(8))}</span>
-          <span class="mode__text">
-            <span class="mode__title">Günün sorusu</span>
-            <span class="mode__desc">
-              {todayRecord
-                ? `Bugün çözdün: ${todayRecord.score} puan`
-                : `#${dailyNumber(today)} · herkese aynı soru, tek hak`}
-              {streak > 1 && <span class="mode__streak"> · {streak} gündür seri</span>}
-            </span>
-          </span>
-          <Icon name="arrow" class="mode__arrow" />
-        </a>
+          <div class="mode__text">
+            <h2 class="mode__title">Günün sorusu</h2>
+            <p class="mode__desc">
+              #{dailyNumber(today)} · Her bölüm için tek hak
+              {streak > 1 && <span class="mode__streak"> · İşlem serin {streak} gün</span>}
+            </p>
+          </div>
+          <div class="mode__split">
+            <a class="btn btn--sm" href="/gunun-kelimesi" aria-label="Günün kelimesi">
+              {dailyWord?.result && <Icon name="check" size={16} />} Kelime
+              {dailyWord?.score != null ? ` · ${dailyWord.score} puan` : ''}
+            </a>
+            <a class="btn btn--sm" href="/gunun-sorusu" aria-label="Günün sorusu · İşlem">
+              {todayRecord && <Icon name="check" size={16} />} İşlem{todayRecord ? ` · ${todayRecord.score} puan` : ''}
+            </a>
+          </div>
+        </section>
 
         <div class="mode mode--versus">
           <span class="mode__badge num">2+</span>
           <span class="mode__text">
             <span class="mode__title">Karşılıklı</span>
-            <span class="mode__desc">Herkese aynı soru. En yakın ve en hızlı kazanır.</span>
+            <span class="mode__desc">Aynı sorularda arkadaşlarınla yarış.</span>
           </span>
           <div class="mode__split">
             <button type="button" class="btn btn--sm" onClick={() => route('/karsilikli')}>

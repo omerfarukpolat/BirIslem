@@ -6,6 +6,9 @@ export interface Puzzle {
   target: number;
 }
 
+export type GameMode = 'number' | 'word' | 'mixed';
+export type MatchPuzzle = Puzzle | { letters: string };
+
 export interface Tile {
   id: number;
   value: number;
@@ -33,6 +36,8 @@ export interface SimpleStep {
 export type FinishReason = 'exact' | 'submit' | 'timeout';
 
 export interface RoundOutcome {
+  /** Kelime turunda value harf sayısı, diff en uzun sözcükle aradaki fark. */
+  word?: string;
   /** Tur boyunca ulaşılan en yakın sonuç (hiç işlem yapılmadıysa null) */
   value: number | null;
   diff: number | null;

@@ -1,4 +1,4 @@
-import type { Puzzle, SimpleStep } from '../../game/types';
+import type { GameMode, MatchPuzzle, SimpleStep } from '../../game/types';
 
 /** Soru yayınlandıktan sonra oyun saatine kadar geri sayım */
 export const COUNTDOWN_MS = 3000;
@@ -27,7 +27,8 @@ export interface RoomData {
   /** 0 = lobi, 1..rounds = oynanan tur */
   round: number;
   /** puzzles[i] = (i+1). turun sorusu */
-  puzzles: Puzzle[];
+  puzzles: MatchPuzzle[];
+  mode?: GameMode;
   /** Sunucu saatiyle sorunun yayınlandığı an (ms) */
   roundStartedAt: number | null;
 }
@@ -41,6 +42,7 @@ export interface PlayerData {
 }
 
 export interface ResultData {
+  word?: string;
   uid: string;
   game: number;
   round: number;
@@ -73,7 +75,7 @@ function cryptoInt(n: number): number {
   return buf[0] % n;
 }
 
-export function currentPuzzle(room: RoomData): Puzzle | null {
+export function currentPuzzle(room: RoomData): MatchPuzzle | null {
   return room.round >= 1 ? (room.puzzles[room.round - 1] ?? null) : null;
 }
 

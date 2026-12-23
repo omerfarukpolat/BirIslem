@@ -2,6 +2,8 @@ import type { JSX } from 'preact';
 
 /** Tek tip, çizgi tabanlı ikon seti (emoji yerine). */
 const paths = {
+  shuffle: <path d="M3 6h2c6 0 8 12 14 12h2m-3-3 3 3-3 3M3 18h2c2 0 3.5-1.5 5-3.5M14 9.5C15.5 7.5 17 6 19 6h2m-3-3 3 3-3 3" />,
+  star: <path d="m12 2 3 6.5 7 .8-5 5 1.3 7-6.3-3.5-6.3 3.5 1.3-7-5-5 7-.8Z" />,
   back: <path d="M15 5l-7 7 7 7" />,
   close: <path d="M6 6l12 12M18 6L6 18" />,
   undo: (
